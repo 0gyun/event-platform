@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 오프비트 · 소규모 공연 탐색 프로토타입
 
-## Getting Started
+Next.js 16.4.5 App Router, React 19, TypeScript, Tailwind CSS v4 기반입니다. 모든 공연과 포스터는 가상이며 API, 인증, 결제, DB는 없습니다.
 
-First, run the development server:
+## 실행
 
-```bash
+```sh
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+http://localhost:3000 에서 확인합니다. 카드 클릭 시 `/events/[id]` 상세 화면으로 이동합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npx next typegen
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 구현과 파일 역할
 
-## Learn More
+| 파일 | 역할 | Python에 대응하면 |
+| --- | --- | --- |
+| `src/types/event.ts` | 공연 필드와 카테고리 타입 | `TypedDict`와 `Literal` 타입 힌트. 런타임 검증은 아님 |
+| `src/data/events.ts` | 가상 공연 12건, 조회·날짜·가격 함수 | 상수 딕셔너리 리스트와 유틸리티 모듈 |
+| `src/app/layout.tsx` | 한국어 메타데이터와 공통 Header/Footer | Jinja2의 `base.html` |
+| `src/app/page.tsx` | 메인 화면 진입점 | Flask의 `/` 뷰 함수 |
+| `src/components/header.tsx`, `footer.tsx` | 공통 화면 | 재사용하는 템플릿 조각 |
+| `src/components/event-browser.tsx` | 검색·지역·카테고리·주말 상태와 결과 목록 | 리스트 컴프리헨션에 브라우저 상태 관리를 더한 코드 |
+| `src/components/event-card.tsx` | 공연 한 건을 링크 카드로 표시 | 공연을 인자로 받는 템플릿 매크로 |
+| `src/app/events/[id]/page.tsx` | 공연 조회·상세 메타데이터·비활성 구매 버튼 | `/events/<id>` 뷰와 `abort(404)` |
+| `src/app/not-found.tsx` | 없는 공연과 잘못된 주소 안내 | 404 오류 템플릿 |
+| `src/app/globals.css` | 밝은 테마, 공통 스타일, 반응형 | 템플릿에서 공유하는 스타일시트 |
+| `public/posters/*.svg` | 자체 제작 가상 포스터 6종 | static 폴더의 이미지 |
 
-To learn more about Next.js, take a look at the following resources:
+## 핵심 코드 읽기
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`EventCard({ event })`의 `event`는 함수 인자입니다. 부모에서 `<EventCard event={event} />`로 전달하며, React에서는 이를 props라고 부릅니다. 배열의 `map`은 Python의 `[render_card(event) for event in events]`와 비슷합니다. `key={event.id}`는 React가 각 카드를 구분하는 고유 식별자입니다.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`event-browser.tsx`의 `useState`는 검색어와 선택한 필터를 보관합니다. `setQuery` 같은 setter를 호출하면 React가 새 상태로 화면을 다시 계산합니다. Python 서버 템플릿과 달리 요청을 다시 보내지 않고 브라우저 안에서 결과를 바꿉니다. 이 상호작용을 위해 파일 맨 위에 `"use client"`가 있습니다. layout과 상세 페이지는 기본 Server Component이며 별도 백엔드 API를 만들지는 않습니다.
 
-## Deploy on Vercel
+```tsx
+const [query, setQuery] = useState("");
+const filtered = events.filter((event) =>
+  (city === "전체 지역" || event.city === city) &&
+  (category === "전체" || event.category === category)
+);
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+위 `filter`는 Python의 `[event for event in events if city_matches and category_matches]`에 해당합니다. 실제 코드는 검색어와 주말 조건도 AND로 결합하며 공연명·아티스트·지역·공연장·카테고리를 검색합니다. 입력 즉시 결과가 바뀌고 ‘공연 찾기’는 결과 위치로 이동합니다. 빈 검색어는 전체와 일치합니다. 기본 화면은 추천 4건과 주말 8건을 보여주며 필터를 사용하면 조건에 맞는 모든 공연을 보여줍니다. ‘전체 공연 보기’를 선택하면 12건을 모두 확인할 수 있습니다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```tsx
+const event = getEventById((await params).id);
+if (!event) notFound();
+```
+
+Next.js 16의 동적 경로 `params`는 Promise이므로 `await`로 읽습니다. Python의 비동기 함수에서 `await`로 결과를 받는 것과 같습니다. 정해진 공연 12건은 `generateStaticParams`로 빌드 시 미리 생성합니다.
+
+## 목업 날짜와 스타일 선택
+
+데모 기준은 **2026년 11월 12일**, 이번 주말은 **11월 14–15일**로 고정했습니다. 시간이 지나도 데모 목록이 비지 않으며 화면에 기준일을 표시합니다. `startsAt`은 `+09:00` ISO 날짜이고 표시는 `Asia/Seoul`로 고정합니다. 범위 비교는 같은 한국 시간대의 ISO 날짜 부분을 사용합니다.
+
+폰트 다운로드 없이 빌드하도록 시스템 한글 폰트(`Malgun Gothic` 등)를 사용합니다. CSS에는 Tailwind v4 진입점을 유지하며 재사용 스타일은 이름 있는 클래스로 구성했습니다. 4열 → 3열 → 모바일 2열 카드, 모바일 단일 열 상세, 가로 스크롤 카테고리를 적용했습니다. 포스터는 외부 이미지 URL 없이 로컬 SVG를 `next/image`로 표시합니다.
+
+## 검증
+
+- 타입 검사, ESLint, 프로덕션 빌드 통과.
+- 목업 12건·고유 ID·주말 8건·조합 필터·빈 검색 결과·존재하지 않는 ID·포스터 파일 존재 검사 통과.
+- 프로덕션 서버에서 메인·상세·포스터 응답, 한국어 HTML, 비활성 구매 버튼 및 없는 공연의 not-found 처리를 확인.
+- 브라우저 도구의 연결 호스트가 사용 불가여서 실제 클릭 동작과 모바일 시각 검증은 완료하지 못함.
+
+브라우저 수동 확인: 검색어 입력 → 지역 선택 → 카테고리 조합 → 없는 검색어 → 필터 초기화 → 주말만 선택 → 카드 상세 이동 → 없는 ID → 390px 모바일 너비 확인.
