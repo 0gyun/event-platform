@@ -1,12 +1,16 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import type { Event } from "@/types/event";
 import { formatDate, formatPrice } from "@/data/events";
+import { useDiscovery } from "./discovery-state";
 export function EventCard({ event }: {
     event: Event;
 }) {
+    const { rememberScroll } = useDiscovery();
     return <article className="event-card">
-    <Link href={`/events/${event.id}`} className="card-link">
+    <Link href={`/events/${event.id}`} className="card-link" onNavigate={rememberScroll}>
     <div className="poster-wrap">
     <Image src={event.poster} alt={`${event.title} 가상 공연 포스터`} width={600} height={420} className="poster"/>
     <span className="poster-tag">{event.category}</span>

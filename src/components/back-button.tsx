@@ -1,17 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useDiscovery } from "./discovery-state";
 
 export default function BackButton() {
-  const router = useRouter();
+  const { requestScrollRestore } = useDiscovery();
 
   return (
-    <button
-      type="button"
-      onClick={() => router.back()}
+    <Link
+      href="/"
+      scroll={false}
+      onNavigate={requestScrollRestore}
       className="back-link"
     >
-      ← 이전 페이지로
-    </button>
+      ← 공연 둘러보기
+    </Link>
   );
 }

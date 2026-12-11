@@ -1,22 +1,31 @@
 "use client";
-import { useState } from "react";
+import { useLayoutEffect } from "react";
+import type { FormEvent } from "react";
 import { categories } from "@/types/event";
 import { cities, events, isWeekend } from "@/data/events";
 import { EventCard } from "./event-card";
+import { useDiscovery } from "./discovery-state";
 const symbols = ["✳", "♫", "✦", "◉", "♬", "◐", "☺"];
 export function EventBrowser() {
-    const [query, setQuery] = useState("");
-    const [city, setCity] = useState("전체 지역");
-    const [category, setCategory] = useState("전체");
-    const [weekendOnly, setWeekendOnly] = useState(false);
-    const [showAll, setShowAll] = useState(false);
-    const reset = () => { setQuery(""); setCity("전체 지역"); setCategory("전체"); setWeekendOnly(false); setShowAll(false); };
-    const normalized = query.trim().toLocaleLowerCase("ko-KR");
-    const filtered = events.filter((event) => (city === "전체 지역" || event.city === city) &&
+    const { query, setQuery, appliedQuery, setAppliedQuery, city, setCity, appliedCity, setAppliedCity,
+        category, setCategory, weekendOnly, setWeekendOnly, showAll, setShowAll,
+        restoreScroll } = useDiscovery();
+    useLayoutEffect(() => { restoreScroll(); }, [restoreScroll]);
+    const reset = () => { setQuery(""); setAppliedQuery(""); setCity("전체 지역"); setAppliedCity("전체 지역"); setCategory("전체"); setWeekendOnly(false); setShowAll(false); };
+    function applySearch(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setAppliedQuery(query);
+        setAppliedCity(city);
+        document.getElementById("results")?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+    }
+    const normalized = appliedQuery.trim().toLocaleLowerCase("ko-KR");
+    const filtered = events.filter((event) => (appliedCity === "전체 지역" || event.city === appliedCity) &&
         (category === "전체" || event.category === category) &&
         (!weekendOnly || isWeekend(event)) &&
         `${event.title} ${event.artist} ${event.city} ${event.venue} ${event.category}`.toLocaleLowerCase("ko-KR").includes(normalized));
-    const active = showAll || !!normalized || city !== "전체 지역" || category !== "전체" || weekendOnly;
+    const active = showAll || !!normalized || appliedCity !== "전체 지역" || category !== "전체" || weekendOnly;
     const popular = active ? filtered : filtered.filter((event) => event.popular);
     const weekend = filtered.filter(isWeekend);
     return <>
@@ -47,7 +56,7 @@ export function EventBrowser() {
     </div>
     </section>
     <div className="container discovery" id="discover">
-      <div className="search-panel">
+      <form className="search-panel" onSubmit={applySearch} aria-label="공연 검색">
     <div className="search-field">
     <span aria-hidden="true">⌕</span>
     <label className="sr-only" htmlFor="event-search">공연명, 아티스트, 공연장 검색</label>
@@ -58,9 +67,13 @@ export function EventBrowser() {
     <label className="sr-only" htmlFor="city">지역 선택</label>
     <select id="city" value={city} onChange={(e) => setCity(e.target.value)}>{["전체 지역", ...cities].map((item) => <option key={item}>{item}</option>)}</select>
     </div>
-    <a className="search-button" href="#results">공연 찾기 <span aria-hidden="true">↗</span>
-    </a>
-    </div>
+    <button className="search-button" type="submit">공연 찾기 <span aria-hidden="true">↗</span>
+    </button>
+    </form>
+    {/* <p className="mt-3 text-xs text-[var(--muted)]" role="status">
+      적용 검색어: {appliedQuery || "전체"} · 적용 지역: {appliedCity}
+      {(query !== appliedQuery || city !== appliedCity) && " · 검색 조건이 변경되었습니다. 공연 찾기를 눌러 적용하세요."}
+    </p> */}
       <div className="categories" aria-label="공연 카테고리">{["전체", ...categories].map((item, index) => <button key={item} onClick={() => setCategory(item)} aria-pressed={category === item} className={category === item ? "category selected" : "category"}>
         <span aria-hidden="true">{symbols[index]}</span>{item}</button>)}</div>
       <section className="event-section" id="results">
