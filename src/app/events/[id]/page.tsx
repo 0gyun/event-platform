@@ -97,9 +97,9 @@ async function EventDetail({ params }: EventPageProps) {
             <span>일반 관람권</span>
             <strong>{formatPrice(event.price)}</strong>
           </div>
-          <button className="purchase-button" disabled>
-            티켓 구매 · 준비 중
-          </button>
+          <Link href={`/events/${event.id}/booking`} className="purchase-button booking-link">
+            티켓 예매하기
+          </Link>
           <p className="purchase-note">
             프론트엔드 프로토타입입니다.
             <br />
