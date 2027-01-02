@@ -45,6 +45,13 @@ const orderInclude = {
   event: true,
 } as const;
 
+/** Display status: a held order past its deadline reads as expired. */
+export function effectiveOrderStatus(order: { status: string; holdExpiresAt: Date }): string {
+  return order.status === "held" && order.holdExpiresAt.getTime() < Date.now()
+    ? "expired"
+    : order.status;
+}
+
 /** Reserved quantity per ticket type: paid + unexpired held. */
 async function reservedByTicketType(
   tx: Prisma.TransactionClient,

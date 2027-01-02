@@ -16,7 +16,15 @@ export const config = {
   // A2: only quantity-based ('general') seating is implemented; other
   // seat_mode values are stored but not selectable in this slice.
   implementedSeatModes: ["general"] as const,
-  // A3: phone OTP is out of scope. In development a fixed seed user is used
+  // Phone OTP login.
+  otpExpiryMinutes: intFromEnv("OTP_EXPIRY_MINUTES", 5),
+  otpResendCooldownSeconds: intFromEnv("OTP_RESEND_COOLDOWN_SECONDS", 60),
+  otpMaxAttempts: intFromEnv("OTP_MAX_ATTEMPTS", 5),
+  sessionDays: intFromEnv("SESSION_DAYS", 30),
+  // Dev-only OTP code display (login page + API response). Strictly off in
+  // production, independent of ALLOW_DEV_AUTH.
+  showDevOtpCode: process.env.NODE_ENV !== "production",
+  // A3 (dev fallback): in development a fixed seed user is used
   // unless the `x-dev-user-phone` header / `dev_user_phone` cookie selects
   // another seed user. Disabled when NODE_ENV=production unless explicitly
   // enabled with ALLOW_DEV_AUTH=1 (never enable in real production).

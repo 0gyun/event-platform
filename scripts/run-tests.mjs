@@ -34,7 +34,7 @@ const env = { ...process.env, DATABASE_URL: databaseUrl };
 try {
   execSync("npx prisma generate", { stdio: "inherit", env });
   execSync("npx prisma db push", { stdio: "inherit", env });
-  execSync("npx tsx --test tests/acceptance.test.mts", { stdio: "inherit", env });
+  execSync("npx tsx --test --test-concurrency=1 tests/acceptance.test.mts tests/auth.test.mts", { stdio: "inherit", env });
 } finally {
   await pg.stop().catch(() => {});
   fs.rmSync(databaseDir, { recursive: true, force: true });
