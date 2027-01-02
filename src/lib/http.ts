@@ -1,6 +1,13 @@
+import { AuthError } from "./auth";
 import { OrderError } from "./orders";
 
 export function jsonError(error: unknown) {
+  if (error instanceof AuthError) {
+    return Response.json(
+      { error: { code: error.code, message: error.message, details: error.details } },
+      { status: error.status },
+    );
+  }
   if (error instanceof OrderError) {
     return Response.json(
       { error: { code: error.code, message: error.message, details: error.details } },

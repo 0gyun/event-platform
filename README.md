@@ -4,8 +4,8 @@ Next.js 16.4.5 App Router, React 19, TypeScript, Tailwind CSS v4 기반입니다
 
 ## Week 2 vertical slice (공연 상세 → checkout → 주문 생성·재고 선점)
 
-PostgreSQL + Prisma를 사용합니다. 실제 PG 결제, 전화번호 OTP 로그인, Create,
-체크인, 지정석 UI는 아직 없습니다(다음 slice).
+PostgreSQL + Prisma를 사용합니다. 전화번호 OTP 로그인과 마이페이지(`/me`)가
+있고, 실제 PG 결제, Create 저장, 체크인, 지정석 UI는 아직 없습니다(다음 slice).
 
 ### 로컬 실행 (Docker 없이 embedded Postgres)
 
@@ -49,9 +49,21 @@ http://localhost:3000/events/spring-live-2027 에서 seed 공연을 확인합니
 Docker나 hosted Postgres(Supabase, Neon 등)를 쓰는 경우 `DATABASE_URL`만
 해당 연결 문자열로 바꾸면 됩니다. 운영 환경도 같은 방식입니다.
 
-### 개발용 사용자 전환 (OTP 로그인 전 임시)
+### 전화번호 OTP 로그인
 
-주문은 seed 사용자와 연결됩니다. 기본 사용자는 `010-0000-0001`(김관객)입니다.
+`/login`에서 전화번호를 입력하면 6자리 인증번호가 발급됩니다(5분 유효,
+재발송 쿨다운 60초, 시도 5회 제한). 코드는 해시로만 저장되고, 세션은
+DB 세션 + httpOnly 쿠키입니다. 실제 SMS 사업자 연결 전이라 발송은
+`src/lib/sms.ts`의 console provider가 서버 로그에 코드를 찍고, 개발
+모드에서는 로그인 화면에도 코드가 표시됩니다(운영에서는 절대 표시되지
+않음). 실제 SMS 연결 시 `src/lib/sms.ts`에 provider를 추가하고
+`SMS_PROVIDER` 환경변수로 선택하면 됩니다. 운영에서는 `OTP_PEPPER`를
+긴 랜덤 값으로 설정하세요.
+
+### 개발용 사용자 전환 (개발 편의 fallback)
+
+실제 로그인 세션이 있으면 세션이 우선합니다. 세션이 없을 때 개발 모드에서는
+seed 사용자로 주문이 연결됩니다. 기본 사용자는 `010-0000-0001`(김관객)입니다.
 
 - API/테스트: `x-dev-user-phone: 010-0000-0002` 헤더
 - 브라우저: `dev_user_phone` 쿠키
@@ -63,7 +75,7 @@ Docker나 hosted Postgres(Supabase, Neon 등)를 쓰는 경우 `DATABASE_URL`만
 ### 테스트
 
 ```sh
-npm test   # embedded Postgres + prisma db push + 인수 테스트 8개
+npm test   # embedded Postgres + prisma db push + 인수 테스트 8개 + OTP 인증 테스트
 npm run lint
 npm run build
 ```
@@ -72,7 +84,7 @@ npm run build
 
 - A1 재고 선점 10분 (`HOLD_MINUTES`)
 - A2 수량 기반(비지정)만 구현, `seat_mode`는 저장만 함
-- A3 전화번호 OTP 대신 개발용 seed 사용자
+- A3 전화번호 OTP 로그인 구현, 개발용 seed 사용자는 fallback으로 유지
 - A4 실제 PG 결제 없음, 주문은 `held` 상태까지
 - A5 환불 정책은 표시 문구만 (`events.refund_policy_text`)
 - 티켓 종류당 최대 구매 수량 10 (`MAX_QUANTITY_PER_TYPE`)
