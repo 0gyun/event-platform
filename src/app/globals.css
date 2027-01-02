@@ -21,9 +21,9 @@
           font-family:Arial,"Noto Sans KR","Malgun Gothic",sans-serif;
           font-size:14px;
           line-height:1.6}
-          a{
+          @layer base{a{
             text-decoration:none;
-            color:inherit}
+            color:inherit}}
             button,input,select{
               font:inherit}
               button{
