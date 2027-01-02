@@ -1,0 +1,99 @@
+// Week 2 vertical slice data model.
+// Amounts are KRW integers. seat_mode/visibility/status are stored as
+// strings (validated in app code) so future values do not need a migration
+// to be *stored* (assumption A2: only 'general' is implemented).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  hostedEvents Event[] @relation("EventHost")
+  orders       Order[]
+
+  @@map("users")
+}
+
+model Event {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  hostId           String   @map("host_id")
+  title            String
+  description      String
+  startsAt         DateTime @map("starts_at")
+  endsAt           DateTime @map("ends_at")
+  venueName        String   @map("venue_name")
+  venueAddress     String   @map("venue_address")
+  posterUrl        String?  @map("poster_url")
+  seatMode         String   @default("general") @map("seat_mode")
+  visibility       String   @default("public")
+  status           String   @default("draft")
+  refundPolicyText String   @default("") @map("refund_policy_text")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  host        User         @relation("EventHost", fields: [hostId], references: [id])
+  ticketTypes TicketType[]
+  orders      Order[]
+
+  @@map("events")
+}
+
+model TicketType {
+  id           String   @id @default(cuid())
+  eventId      String   @map("event_id")
+  name         String
+  priceKrw     Int      @map("price_krw")
+  capacity     Int
+  salesStartAt DateTime @map("sales_start_at")
+  salesEndAt   DateTime @map("sales_end_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  event      Event       @relation(fields: [eventId], references: [id])
+  orderItems OrderItem[]
+
+  @@map("ticket_types")
+}
+
+model Order {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  eventId        String   @map("event_id")
+  status         String   @default("held")
+  totalKrw       Int      @map("total_krw")
+  holdExpiresAt  DateTime @map("hold_expires_at")
+  idempotencyKey String   @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user  User        @relation(fields: [userId], references: [id])
+  event Event       @relation(fields: [eventId], references: [id])
+  items OrderItem[]
+
+  @@index([eventId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String @id @default(cuid())
+  orderId       String @map("order_id")
+  ticketTypeId  String @map("ticket_type_id")
+  quantity      Int
+  unitPriceKrw  Int    @map("unit_price_krw")
+
+  order      Order      @relation(fields: [orderId], references: [id])
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id])
+
+  @@index([ticketTypeId])
+  @@map("order_items")
+}

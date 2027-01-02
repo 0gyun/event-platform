@@ -1,15 +1,83 @@
 # 오프비트 · 소규모 공연 탐색 프로토타입
 
-Next.js 16.4.5 App Router, React 19, TypeScript, Tailwind CSS v4 기반입니다. 모든 공연과 포스터는 가상이며 API, 인증, 결제, DB는 없습니다.
+Next.js 16.4.5 App Router, React 19, TypeScript, Tailwind CSS v4 기반입니다.
 
-## 실행
+## Week 2 vertical slice (공연 상세 → checkout → 주문 생성·재고 선점)
+
+PostgreSQL + Prisma를 사용합니다. 실제 PG 결제, 전화번호 OTP 로그인, Create,
+체크인, 지정석 UI는 아직 없습니다(다음 slice).
+
+### 로컬 실행 (Docker 없이 embedded Postgres)
+
+한 줄 실행 (PowerShell·cmd·bash 공통). embedded Postgres 시작,
+`prisma generate`·`db push`·seed, `next dev`까지 한 번에 합니다.
+`DATABASE_URL`을 직접 설정할 필요가 없고, Ctrl+C로 Postgres까지 같이 꺼집니다.
+단, 실행할 때마다 seed가 seed 공연과 그 주문을 초기화합니다.
 
 ```sh
 npm install
+npm run dev:local
+```
+
+수동으로 나눠 실행하려면:
+
+터미널 1 — 로컬 Postgres 시작 (데이터는 `.local-postgres/`에 저장):
+
+```sh
+npm install
+npm run db:local
+# DATABASE_URL=postgresql://postgres:postgres@localhost:54329/event_platform 출력
+```
+
+터미널 2:
+
+```sh
+export DATABASE_URL=postgresql://postgres:postgres@localhost:54329/event_platform
+# PowerShell에서는: $env:DATABASE_URL="postgresql://postgres:postgres@localhost:54329/event_platform"
+npx prisma generate
+npm run db:push
+npm run db:seed
 npm run dev
 ```
 
-http://localhost:3000 에서 확인합니다. 카드 클릭 시 `/events/[id]` 상세 화면으로 이동합니다.
+http://localhost:3000/events/spring-live-2027 에서 seed 공연을 확인합니다.
+메인 페이지의 목업 공연 12건도 DB에 seed되어 카드에서 각 구매 페이지
+(`/events/<목업 id>`)로 들어갈 수 있습니다. 모든 seed 공연의 티켓 구성은
+동일합니다: 일반석 30,000원 정원 50(판매 중), 얼리버드 20,000원 정원 0
+(매진 예시), 2차 오픈 35,000원 정원 30(판매 예정 예시).
+
+Docker나 hosted Postgres(Supabase, Neon 등)를 쓰는 경우 `DATABASE_URL`만
+해당 연결 문자열로 바꾸면 됩니다. 운영 환경도 같은 방식입니다.
+
+### 개발용 사용자 전환 (OTP 로그인 전 임시)
+
+주문은 seed 사용자와 연결됩니다. 기본 사용자는 `010-0000-0001`(김관객)입니다.
+
+- API/테스트: `x-dev-user-phone: 010-0000-0002` 헤더
+- 브라우저: `dev_user_phone` 쿠키
+- 기본값 변경: `DEV_USER_PHONE` 환경변수
+
+개발용 인증은 production에서 기본 비활성화됩니다(`ALLOW_DEV_AUTH=1`로만 강제
+활성화 가능, 실운영에서는 켜지 마세요).
+
+### 테스트
+
+```sh
+npm test   # embedded Postgres + prisma db push + 인수 테스트 8개
+npm run lint
+npm run build
+```
+
+### 가정 (명세 A1~A5, `src/lib/config.ts`)
+
+- A1 재고 선점 10분 (`HOLD_MINUTES`)
+- A2 수량 기반(비지정)만 구현, `seat_mode`는 저장만 함
+- A3 전화번호 OTP 대신 개발용 seed 사용자
+- A4 실제 PG 결제 없음, 주문은 `held` 상태까지
+- A5 환불 정책은 표시 문구만 (`events.refund_policy_text`)
+- 티켓 종류당 최대 구매 수량 10 (`MAX_QUANTITY_PER_TYPE`)
+
+## 실행 (메인 페이지)
 
 ```sh
 npx next typegen
@@ -29,7 +97,7 @@ npm run build
 | `src/components/header.tsx`, `footer.tsx` | 공통 화면 | 재사용하는 템플릿 조각 |
 | `src/components/event-browser.tsx` | 검색·지역·카테고리·주말 상태와 결과 목록 | 리스트 컴프리헨션에 브라우저 상태 관리를 더한 코드 |
 | `src/components/event-card.tsx` | 공연 한 건을 링크 카드로 표시 | 공연을 인자로 받는 템플릿 매크로 |
-| `src/app/events/[id]/page.tsx` | 공연 조회·상세 메타데이터·비활성 구매 버튼 | `/events/<id>` 뷰와 `abort(404)` |
+| `src/app/events/[slug]/page.tsx` | DB 기반 공연 상세와 티켓 선택 | `/events/<slug>` 뷰 |
 | `src/app/not-found.tsx` | 없는 공연과 잘못된 주소 안내 | 404 오류 템플릿 |
 | `src/app/globals.css` | 밝은 테마, 공통 스타일, 반응형 | 템플릿에서 공유하는 스타일시트 |
 | `public/posters/*.svg` | 자체 제작 가상 포스터 6종 | static 폴더의 이미지 |
