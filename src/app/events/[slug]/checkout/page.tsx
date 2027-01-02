@@ -42,6 +42,10 @@ export default async function CheckoutPage({
       </Link>
       <h1 className="mt-2 text-3xl font-extrabold">Checkout</h1>
       <CheckoutForm
+        // Remount per checkout entry so useState(initialQuantities)
+        // picks up the quantities selected on the detail page, even
+        // when the router restores the previous checkout instance.
+        key={`${typeof query.attempt === "string" ? query.attempt : ""}:${JSON.stringify(initialQuantities)}`}
         slug={event.slug}
         eventTitle={event.title}
         refundPolicyText={event.refund_policy_text}

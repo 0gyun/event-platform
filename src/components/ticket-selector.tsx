@@ -80,6 +80,10 @@ export function TicketSelector({
       const q = quantities[t.id] ?? 0;
       if (q > 0) params.set(`t_${t.id}`, String(q));
     }
+    // A fresh attempt id per entry forces the checkout form to remount
+    // with these quantities instead of restoring its previous (reset)
+    // state from the router cache.
+    params.set("attempt", crypto.randomUUID());
     router.push(`/events/${slug}/checkout?${params.toString()}`);
     // Clear before the cached detail page can be restored with the
     // old selection still in place.
