@@ -36,8 +36,11 @@ export function CheckoutForm({
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [order, setOrder] = useState<OrderResponse | null>(null);
+  const [orders, setOrders] = useState<OrderResponse[]>([]);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [remainingOverrides, setRemainingOverrides] = useState<Record<string, number>>({});
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const order = orders[orders.length - 1] ?? null;
   // One idempotency key per checkout attempt; retries reuse it.
   const idempotencyKey = useRef<string>(crypto.randomUUID());
 
@@ -99,7 +102,18 @@ export function CheckoutForm({
         }
         return;
       }
-      setOrder(data as OrderResponse);
+      // Reflect the new hold in local remaining counts so a follow-up
+      // order cannot select more than is actually left.
+      setRemainingOverrides((prev) => {
+        const next = { ...prev };
+        for (const s of selected) {
+          const current = next[s.ticket.id] ?? s.ticket.remaining;
+          next[s.ticket.id] = Math.max(0, current - s.quantity);
+        }
+        return next;
+      });
+      setOrders((prev) => [...prev, data as OrderResponse]);
+      setShowSuccess(true);
     } catch {
       setError("네트워크 오류가 발생했습니다. 다시 시도해 주세요.");
     } finally {
@@ -107,7 +121,15 @@ export function CheckoutForm({
     }
   }
 
-  if (order) {
+  function resetForNewOrder() {
+    setQuantities({});
+    setAgreed(false);
+    setError(null);
+    idempotencyKey.current = crypto.randomUUID();
+    setShowSuccess(false);
+  }
+
+  if (order && showSuccess) {
     const mm = secondsLeft !== null ? String(Math.floor(secondsLeft / 60)).padStart(2, "0") : "--";
     const ss = secondsLeft !== null ? String(secondsLeft % 60).padStart(2, "0") : "--";
     return (
@@ -127,31 +149,57 @@ export function CheckoutForm({
           </div>
         </dl>
         {secondsLeft === 0 ? (
-          <p className="mt-4 text-sm text-[var(--muted)]">
-            선점이 만료됐어요.{" "}
-            <Link href={`/events/${slug}`} className="font-semibold underline">
-              공연 페이지에서 다시 선택하기
-            </Link>
-          </p>
+          <p className="mt-4 text-sm text-[var(--muted)]">선점이 만료됐어요.</p>
         ) : null}
+        <div className="mt-6 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={resetForNewOrder}
+            className="w-full rounded-full bg-[var(--accent)] py-3 font-extrabold text-white"
+          >
+            새로 주문하기
+          </button>
+          <Link
+            href={`/events/${slug}`}
+            className="w-full rounded-full border border-[var(--line)] py-3 font-bold"
+          >
+            공연 페이지로
+          </Link>
+        </div>
       </section>
     );
   }
 
+  const selectable = ticketTypes.filter((t) => t.on_sale || (quantities[t.id] ?? 0) > 0);
+
   return (
     <div className="mt-6 space-y-4">
+      {orders.length > 0 ? (
+        <section aria-label="선점 중인 주문" className="rounded-3xl bg-white p-5">
+          <h2 className="font-bold">선점 중인 주문</h2>
+          <ul className="mt-2 space-y-1 text-sm text-[var(--muted)]">
+            {orders.map((o) => (
+              <li key={o.order_id} className="flex justify-between gap-3">
+                <span className="font-mono">{o.order_id.slice(0, 8)}…</span>
+                <span>
+                  {formatKrw(o.total_krw)} · {o.status} · 만료{" "}
+                  {new Date(o.hold_expires_at).toLocaleTimeString("ko-KR")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-label="주문 요약" className="rounded-3xl bg-white p-5">
         <h2 className="font-bold">{eventTitle}</h2>
-        {selected.length === 0 ? (
-          <p className="mt-3 text-[var(--muted)]">
-            선택한 티켓이 없어요.{" "}
-            <Link href={`/events/${slug}`} className="font-semibold underline">
-              공연 페이지에서 티켓 선택하기
-            </Link>
-          </p>
+        {selectable.length === 0 ? (
+          <p className="mt-3 text-[var(--muted)]">구매 가능한 티켓이 없어요.</p>
         ) : (
           <ul className="mt-3 space-y-3">
-            {selected.map(({ ticket, quantity }) => (
+            {selectable.map((ticket) => {
+              const quantity = quantities[ticket.id] ?? 0;
+              const remaining = remainingOverrides[ticket.id] ?? ticket.remaining;
+              return (
               <li key={ticket.id} className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold">{ticket.name}</p>
@@ -172,7 +220,7 @@ export function CheckoutForm({
                   <button
                     type="button"
                     aria-label={`${ticket.name} 수량 늘리기`}
-                    disabled={quantity >= Math.min(ticket.remaining, maxQuantityPerType)}
+                    disabled={quantity >= Math.min(remaining, maxQuantityPerType)}
                     className="h-8 w-8 rounded-full border border-[var(--line)] disabled:opacity-40"
                     onClick={() =>
                       setQuantities((p) => ({ ...p, [ticket.id]: quantity + 1 }))
@@ -185,7 +233,8 @@ export function CheckoutForm({
                   {formatKrw(ticket.price_krw * quantity)}
                 </p>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         <div className="mt-4 flex justify-between border-t border-[var(--line)] pt-4 text-lg font-extrabold">

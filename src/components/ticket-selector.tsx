@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export interface TicketTypeView {
@@ -44,6 +44,18 @@ export function TicketSelector({
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
+  // Returning via browser back / router cache must not resurrect the
+  // previous selection.
+  useEffect(() => {
+    const reset = () => setQuantities({});
+    window.addEventListener("pageshow", reset);
+    window.addEventListener("popstate", reset);
+    return () => {
+      window.removeEventListener("pageshow", reset);
+      window.removeEventListener("popstate", reset);
+    };
+  }, []);
+
   const total = useMemo(
     () =>
       ticketTypes.reduce(
@@ -69,6 +81,9 @@ export function TicketSelector({
       if (q > 0) params.set(`t_${t.id}`, String(q));
     }
     router.push(`/events/${slug}/checkout?${params.toString()}`);
+    // Clear before the cached detail page can be restored with the
+    // old selection still in place.
+    setQuantities({});
   }
 
   return (

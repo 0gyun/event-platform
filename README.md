@@ -9,6 +9,18 @@ PostgreSQL + Prisma를 사용합니다. 실제 PG 결제, 전화번호 OTP 로�
 
 ### 로컬 실행 (Docker 없이 embedded Postgres)
 
+한 줄 실행 (PowerShell·cmd·bash 공통). embedded Postgres 시작,
+`prisma generate`·`db push`·seed, `next dev`까지 한 번에 합니다.
+`DATABASE_URL`을 직접 설정할 필요가 없고, Ctrl+C로 Postgres까지 같이 꺼집니다.
+단, 실행할 때마다 seed가 seed 공연과 그 주문을 초기화합니다.
+
+```sh
+npm install
+npm run dev:local
+```
+
+수동으로 나눠 실행하려면:
+
 터미널 1 — 로컬 Postgres 시작 (데이터는 `.local-postgres/`에 저장):
 
 ```sh
@@ -21,6 +33,7 @@ npm run db:local
 
 ```sh
 export DATABASE_URL=postgresql://postgres:postgres@localhost:54329/event_platform
+# PowerShell에서는: $env:DATABASE_URL="postgresql://postgres:postgres@localhost:54329/event_platform"
 npx prisma generate
 npm run db:push
 npm run db:seed
