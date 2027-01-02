@@ -1,18 +1,22 @@
 import Link from "next/link";
+
 export function Header() {
-    return <header className="site-header">
-    <div className="container header-inner">
-    <Link href="/" className="brand" aria-label="오프비트 홈">
-    <span className="brand-icon" aria-hidden="true">≋</span> offbeat<span className="brand-dot">.</span>
-    </Link>
-    <nav aria-label="주 메뉴">
-    <Link href="/#discover" className="nav-active">공연 둘러보기</Link>
-    <span className="header-note">취향이 모이는 작은 무대</span>
-    </nav>
-    <div className="header-actions">
-    <button disabled title="프로토타입에서 준비 중입니다">공연 등록</button>
-    <button disabled className="login" title="프로토타입에서 준비 중입니다">로그인</button>
-    </div>
-    </div>
-    </header>;
+  return (
+    <header className="sticky top-0 z-40 border-b border-black/5 bg-[#fffdf5]/90 backdrop-blur">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 text-2xl font-black tracking-tight" aria-label="오프비트 홈">
+          <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff5c39] text-xl text-white">≋</span>
+          offbeat<span className="-ml-2 text-[#ff5c39]">.</span>
+        </Link>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link href="/create" className="rounded-full bg-black px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#ff5c39] sm:px-5">
+            Create an invite
+          </Link>
+          <Link href="/login" className="rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm font-bold transition hover:border-black sm:px-5">
+            Log in
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
 }

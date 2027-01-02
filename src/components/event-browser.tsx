@@ -20,32 +20,6 @@ export function EventBrowser() {
     const popular = active ? filtered : filtered.filter((event) => event.popular);
     const weekend = filtered.filter(isWeekend);
     return <>
-    <section className="hero">
-    <div className="container hero-inner">
-      <div className="hero-copy">
-    <p className="eyebrow">
-    <span /> LIVE CLOSE. FEEL MORE.</p>
-    <h1>나의 취향이<br />무대가 되는 순간<span>.</span>
-    </h1>
-    <p className="hero-description">익숙한 동네에서 만나는 뜻밖의 라이브.<br />오늘, 마음에 남을 작은 공연을 발견하세요.</p>
-    <a href="#discover" className="hero-link">나만의 공연 찾기 <span>↗</span>
-    </a>
-    </div>
-      <div className="hero-art" aria-hidden="true">
-    <div className="orbit orbit-one"/>
-    <div className="orbit orbit-two"/>
-    <div className="art-caption">GOOD MUSIC<br />GREAT MOMENTS</div>
-    <div className="art-star">✳</div>
-    <div className="ticket">
-    <span>OFFBEAT LIVE SESSION</span>
-    <strong>작은 무대,<br />가장 가까운 감동.</strong>
-    <div className="ticket-bottom">YOUR NEXT FAVORITE NIGHT <span>↗</span>
-    </div>
-    </div>
-    <span className="art-number">VOL. 011 / NOVEMBER 2026</span>
-    </div>
-    </div>
-    </section>
     <div className="container discovery" id="discover">
       <div className="search-panel">
     <div className="search-field">
