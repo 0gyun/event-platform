@@ -41,7 +41,10 @@ npm run dev
 ```
 
 http://localhost:3000/events/spring-live-2027 에서 seed 공연을 확인합니다.
-seed에는 판매 중 일반석, 매진 티켓, 판매 예정 티켓이 들어 있습니다.
+메인 페이지의 목업 공연 12건도 DB에 seed되어 카드에서 각 구매 페이지
+(`/events/<목업 id>`)로 들어갈 수 있습니다. 모든 seed 공연의 티켓 구성은
+동일합니다: 일반석 30,000원 정원 50(판매 중), 얼리버드 20,000원 정원 0
+(매진 예시), 2차 오픈 35,000원 정원 30(판매 예정 예시).
 
 Docker나 hosted Postgres(Supabase, Neon 등)를 쓰는 경우 `DATABASE_URL`만
 해당 연결 문자열로 바꾸면 됩니다. 운영 환경도 같은 방식입니다.
